@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
-"""Copy entry.png to the output directory (make.fun program entrypoint).
+"""Entrypoint for the news-image-20261126 V2 entry.
 
-Standard library only, no network. The judge runs this with
-MAKEFUN_OUTPUT_DIR set to a writable folder; the program writes
-entry.png there and exits 0.
+Copies the rendered entry.png (which sits next to this file) into the
+directory named by the MAKEFUN_OUTPUT_DIR environment variable
+(default "output"), creating that directory when it does not exist.
+Exits 1 with an error on stderr when entry.png is missing.
+Standard library only; no network access.
 """
+
 import os
 import shutil
 import sys
 
-ENTRY = "entry.png"
-
 
 def main():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "output")
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), ENTRY)
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "entry.png")
     if not os.path.isfile(src):
-        # Fail loudly: a missing image must never silently produce an
-        # empty output directory that the judge would score as 0.
-        print(f"error: {ENTRY} is missing next to main.py; "
-              "the repository must ship entry.png", file=sys.stderr)
-        sys.exit(1)
+        print("error: entry.png not found next to main.py", file=sys.stderr)
+        return 1
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "output")
     os.makedirs(out_dir, exist_ok=True)
-    shutil.copyfile(src, os.path.join(out_dir, ENTRY))
+    shutil.copyfile(src, os.path.join(out_dir, "entry.png"))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
