@@ -14,7 +14,6 @@ teks yang tidak muat dalam anggarannya menggagalkan build (sys.exit 1).
 Render deterministik: dua kali jalan menghasilkan byte identik.
 Ilustrasi digambar di lapis sendiri lalu ditempel (clip ke kotak gambar).
 """
-import hashlib
 import json
 import math
 import os
@@ -65,7 +64,6 @@ ILL_SAGE = (122, 139, 111)
 ILL_NAVY = (46, 64, 87)      # slate navy (latar malam)
 ILL_FIRE = (224, 120, 64)
 ILL_GOLD = (201, 162, 39)
-ILL_SKY = (201, 208, 214)    # langit badai kelabu
 ILL_SEA = (110, 150, 175)    # laut siang
 ILL_SMOKE = (96, 94, 90)
 
@@ -221,30 +219,31 @@ def draw_lines(draw, x, y, lines, fnt, fill=INK, lh=None, align="left", width=No
     return y + len(lines) * lh
 
 # ---------------------------------------------------------------- ilustrasi
-# Setiap fungsi menggambar SATU ADEGAN SPESIFIK (isi-v2.md) di kotak (x, y, w, h).
+# Setiap fungsi menggambar SATU ADEGAN SPESIFIK (isi-v2.md) di lapis sendiri
+# berukuran (w, h) dengan origin (0, 0) — draw_story_image yang menempelnya.
 # Pita hook menutupi ~25 px bawah (hero) / ~22 px (kartu): subjek utama
 # dijaga di atas pita itu, dan sudut kiri atas / kanan atas dibiarkan tenang.
 # Maks. 3 warna isi per kartu di luar tinta dan latar; tanpa wajah, tanpa huruf.
 
-def ill_kuwait(d, x, y, w, h):
+def ill_kuwait(d, w, h):
     """1 Kuwait — drone menukik ke fasilitas Teluk malam hari; ledakan oranye."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_NAVY)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_NAVY)
     for sx, sy in ((0.08, 0.14), (0.22, 0.08), (0.55, 0.10), (0.78, 0.16),
                    (0.90, 0.07), (0.42, 0.18)):
-        d.ellipse([x + sx * w - 1, y + sy * h - 1, x + sx * w + 1, y + sy * h + 1],
+        d.ellipse([sx * w - 1, sy * h - 1, sx * w + 1, sy * h + 1],
                   fill=ILL_CREAM)
     # fasilitas: deret gedung gelap di bawah
-    gy = y + h - 46
+    gy = h - 46
     for bx, bw, bh in ((0.00, 0.30, 20), (0.30, 0.22, 26), (0.52, 0.26, 18), (0.78, 0.22, 24)):
-        d.rectangle([x + bx * w, gy + (26 - bh), x + (bx + bw) * w - 1, gy + 26],
+        d.rectangle([bx * w, gy + (26 - bh), (bx + bw) * w - 1, gy + 26],
                     fill=ILL_INK)
         for wx in range(3):
-            d.rectangle([x + bx * w + 6 + wx * 14, gy + (26 - bh) + 5,
-                         x + bx * w + 10 + wx * 14, gy + (26 - bh) + 9], fill=ILL_OCHRE)
+            d.rectangle([bx * w + 6 + wx * 14, gy + (26 - bh) + 5,
+                         bx * w + 10 + wx * 14, gy + (26 - bh) + 9], fill=ILL_OCHRE)
     # ledakan: lidah api bergerigi (bukan matahari) di tengah-kiri, di depan
     # gedung — gedung gelap menutupi dasar ledakan supaya terbaca sebagai
     # ledakan di fasilitas, bukan matahari terbit
-    ex, ey = x + 0.36 * w, y + 0.40 * h
+    ex, ey = 0.36 * w, 0.40 * h
     outer = []
     for k in range(14):
         a = math.radians(k * (360 / 14) + 8)
@@ -258,9 +257,9 @@ def ill_kuwait(d, x, y, w, h):
         inner.append((ex + r * math.cos(a), ey + r * 0.72 * math.sin(a)))
     d.polygon(inner, fill=ILL_GOLD)
     # gedung gelap di depan dasar ledakan
-    d.rectangle([x + 0.24 * w, gy + 8, x + 0.48 * w, gy + 26], fill=ILL_INK)
+    d.rectangle([0.24 * w, gy + 8, 0.48 * w, gy + 26], fill=ILL_INK)
     # drone menukik di kanan atas + garis gerak
-    dx, dy = x + 0.74 * w, y + 0.20 * h
+    dx, dy = 0.74 * w, 0.20 * h
     d.line([(dx - 34, dy + 12), (dx - 6, dy + 2)], fill=ILL_CREAM, width=2)
     d.line([(dx - 26, dy + 18), (dx - 2, dy + 8)], fill=ILL_CREAM, width=1)
     d.ellipse([dx - 9, dy - 4, dx + 9, dy + 4], fill=ILL_INK, outline=ILL_CREAM, width=1)
@@ -268,39 +267,39 @@ def ill_kuwait(d, x, y, w, h):
     d.line([(dx - 14, dy + 6), (dx + 14, dy + 6)], fill=ILL_CREAM, width=2)
     # puing beterbangan
     for px, py in ((0.50, 0.30), (0.58, 0.55), (0.28, 0.60), (0.47, 0.22)):
-        d.rectangle([x + px * w - 2, y + py * h - 2, x + px * w + 2, y + py * h + 2],
+        d.rectangle([px * w - 2, py * h - 2, px * w + 2, py * h + 2],
                     fill=ILL_GOLD)
 
-def ill_storm(d, x, y, w, h):
+def ill_storm(d, w, h):
     """2 Badai AS — SIANG hari yang kelabu-terang (bukan malam): langit kertas
     pucat, awan putih, skyline abu-biru sedang; balon parade TERGELETAK di tanah.
     Sengaja dibedakan dari dua hero malam (Kuwait api-oranye, Kyiv biru-malam)
     supaya ketiga pita atas tidak terbaca identik di ukuran tampil juri."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=(238, 234, 224))
+    d.rectangle([0, 0, w - 1, h - 1], fill=(238, 234, 224))
     # awan badai: gumpalan putih berbingkai abu-biru di atas
     for cx, cy, r in ((0.18, 0.16, 26), (0.30, 0.10, 32), (0.55, 0.14, 28),
                       (0.72, 0.09, 30), (0.88, 0.16, 22)):
-        d.ellipse([x + cx * w - r, y + cy * h - r * 0.6, x + cx * w + r, y + cy * h + r * 0.6],
+        d.ellipse([cx * w - r, cy * h - r * 0.6, cx * w + r, cy * h + r * 0.6],
                   fill=WHITE, outline=ILL_BLUE, width=1)
     # skyline abu-biru SEDANG (bukan navy gelap) di sepertiga bawah
     SKYLINE = (96, 108, 128)
-    gy = y + h - 44
+    gy = h - 44
     for bx, bw, bh in ((0.00, 0.14, 22), (0.14, 0.10, 30), (0.24, 0.12, 18),
                        (0.60, 0.12, 26), (0.72, 0.13, 20), (0.85, 0.15, 28)):
-        d.rectangle([x + bx * w, gy + (30 - bh), x + (bx + bw) * w - 1, gy + 30],
+        d.rectangle([bx * w, gy + (30 - bh), (bx + bw) * w - 1, gy + 30],
                     fill=SKYLINE)
     for wx, wy in ((0.16, 0.30), (0.26, 0.22), (0.63, 0.26)):
-        d.rectangle([x + wx * w, gy + wy * 30, x + wx * w + 3, gy + wy * 30 + 4],
+        d.rectangle([wx * w, gy + wy * 30, wx * w + 3, gy + wy * 30 + 4],
                     fill=ILL_OCHRE)
     # hujan diagonal
     for rx in range(0, int(w), 26):
-        d.line([(x + rx, y + 8), (x + rx - 10, y + 34)], fill=ILL_INK, width=1)
-        d.line([(x + rx + 12, y + 40), (x + rx + 2, y + 62)], fill=ILL_INK, width=1)
+        d.line([(rx, 8), (rx - 10, 34)], fill=ILL_INK, width=1)
+        d.line([(rx + 12, 40), (rx + 2, 62)], fill=ILL_INK, width=1)
     # balon TERGELETAK di tanah: elips sangat gepeng di garis tanah (tepat di
     # atas pita hook), keranjang di tanah di sampingnya, tali kendur
-    gy2 = y + h - 26  # garis tanah = tepi atas pita hook
-    d.rectangle([x, gy2 - 2, x + w - 1, gy2], fill=ILL_INK)
-    bx, by = x + 0.38 * w, gy2 - 10
+    gy2 = h - 26  # garis tanah = tepi atas pita hook
+    d.rectangle([0, gy2 - 2, w - 1, gy2], fill=ILL_INK)
+    bx, by = 0.38 * w, gy2 - 10
     d.ellipse([bx - 36, by - 10, bx + 36, by + 10], fill=ILL_RUST, outline=ILL_INK, width=2)
     d.ellipse([bx - 36, by - 10, bx + 36, by - 2], fill=ILL_FIRE)
     d.rectangle([bx + 42, gy2 - 10, bx + 56, gy2 - 1], fill=ILL_OCHRE,
@@ -310,134 +309,134 @@ def ill_storm(d, x, y, w, h):
     # genangan di bawah balon
     d.ellipse([bx - 42, gy2 - 3, bx + 60, gy2 + 1], fill=ILL_BLUE)
 
-def ill_kyiv(d, x, y, w, h):
+def ill_kyiv(d, w, h):
     """3 Kyiv — rudal naik dengan jejak cahaya; busur intersepsi memotongnya."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=NAVY)
+    d.rectangle([0, 0, w - 1, h - 1], fill=NAVY)
     for sx, sy in ((0.06, 0.10), (0.16, 0.20), (0.30, 0.07), (0.48, 0.14),
                    (0.62, 0.06), (0.82, 0.12), (0.94, 0.20)):
-        d.ellipse([x + sx * w - 1, y + sy * h - 1, x + sx * w + 1, y + sy * h + 1],
+        d.ellipse([sx * w - 1, sy * h - 1, sx * w + 1, sy * h + 1],
                   fill=ILL_CREAM)
     # atap kota di bawah
-    gy = y + h - 44
+    gy = h - 44
     for bx, bw, bh in ((0.00, 0.20, 18), (0.20, 0.16, 24), (0.36, 0.18, 16),
                        (0.54, 0.16, 22), (0.70, 0.14, 18), (0.84, 0.16, 24)):
-        d.rectangle([x + bx * w, gy + (24 - bh), x + (bx + bw) * w - 1, gy + 24],
+        d.rectangle([bx * w, gy + (24 - bh), (bx + bw) * w - 1, gy + 24],
                     fill=ILL_INK)
-        d.rectangle([x + bx * w + 5, gy + (24 - bh) + 4, x + bx * w + 8, gy + (24 - bh) + 7],
+        d.rectangle([bx * w + 5, gy + (24 - bh) + 4, bx * w + 8, gy + (24 - bh) + 7],
                     fill=ILL_OCHRE)
     # rudal naik: jejak cahaya diagonal kiri-bawah -> kanan-atas
-    d.line([(x + 0.30 * w, y + 0.78 * h), (x + 0.58 * w, y + 0.16 * h)],
+    d.line([(0.30 * w, 0.78 * h), (0.58 * w, 0.16 * h)],
            fill=ILL_GOLD, width=3)
-    mx, my = x + 0.58 * w, y + 0.16 * h
+    mx, my = 0.58 * w, 0.16 * h
     d.polygon([(mx, my - 12), (mx - 5, my + 2), (mx + 5, my + 2)], fill=ILL_CREAM)
     d.polygon([(mx - 5, my + 2), (mx - 9, my + 8), (mx + 9, my + 8), (mx + 5, my + 2)],
               fill=ILL_FIRE)
     # busur intersepsi: busur sage TEBAL memotong jejak + ledakan kecil di
     # titik potongnya
-    d.arc([x + 0.42 * w, y - 0.10 * h, x + 0.98 * w, y + 0.62 * h],
+    d.arc([0.42 * w, -0.10 * h, 0.98 * w, 0.62 * h],
           start=200, end=340, fill=ILL_SAGE, width=4)
     for ax, ay in ((0.66, 0.30), (0.76, 0.22), (0.86, 0.16)):
-        d.ellipse([x + ax * w - 2, y + ay * h - 2, x + ax * w + 2, y + ay * h + 2],
+        d.ellipse([ax * w - 2, ay * h - 2, ax * w + 2, ay * h + 2],
                   fill=ILL_SAGE)
-    ix, iy = x + 0.66 * w, y + 0.30 * h
+    ix, iy = 0.66 * w, 0.30 * h
     d.polygon([(ix, iy - 8), (ix - 3, iy - 2), (ix - 8, iy), (ix - 3, iy + 2),
                (ix, iy + 8), (ix + 3, iy + 2), (ix + 8, iy), (ix + 3, iy - 2)],
               fill=ILL_GOLD)
 
-def ill_jazan(d, x, y, w, h):
+def ill_jazan(d, w, h):
     """4 Jazan — menara kilang dengan lidah api; SATU-SATUNYA kolom asap di halaman."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
-    d.rectangle([x, y + h - 30, x + w - 1, y + h - 26], fill=ILL_INK)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
+    d.rectangle([0, h - 30, w - 1, h - 26], fill=ILL_INK)
     # menara kilang
-    tx = x + 0.30 * w
-    d.rectangle([tx, y + 0.30 * h, tx + 0.22 * w, y + h - 30], fill=ILL_RUST,
+    tx = 0.30 * w
+    d.rectangle([tx, 0.30 * h, tx + 0.22 * w, h - 30], fill=ILL_RUST,
                 outline=ILL_INK, width=2)
     for py in (0.42, 0.56, 0.70):
-        d.line([(tx, y + py * h), (tx + 0.22 * w, y + py * h)], fill=ILL_INK, width=1)
-    d.rectangle([tx - 0.06 * w, y + 0.22 * h, tx + 0.28 * w, y + 0.30 * h],
+        d.line([(tx, py * h), (tx + 0.22 * w, py * h)], fill=ILL_INK, width=1)
+    d.rectangle([tx - 0.06 * w, 0.22 * h, tx + 0.28 * w, 0.30 * h],
                 fill=ILL_INK)
     # lidah api di puncak menara
-    fx, fy = tx + 0.11 * w, y + 0.22 * h
+    fx, fy = tx + 0.11 * w, 0.22 * h
     d.polygon([(fx - 12, fy), (fx - 4, fy - 16), (fx, fy - 6), (fx + 4, fy - 18),
                (fx + 12, fy)], fill=ILL_FIRE)
     d.polygon([(fx - 5, fy), (fx, fy - 9), (fx + 5, fy)], fill=ILL_GOLD)
     # SATU kolom asap: tiga gumpalan naik dan hanyut ke kanan
     for sx, sy, r in ((0.48, 0.16, 9), (0.56, 0.10, 12), (0.66, 0.06, 14)):
-        d.ellipse([x + sx * w - r, y + sy * h - r * 0.7, x + sx * w + r, y + sy * h + r * 0.7],
+        d.ellipse([sx * w - r, sy * h - r * 0.7, sx * w + r, sy * h + r * 0.7],
                   fill=ILL_SMOKE)
     # api kecil di dasar menara
-    d.polygon([(tx + 4, y + h - 30), (tx + 10, y + h - 42), (tx + 16, y + h - 30)],
+    d.polygon([(tx + 4, h - 30), (tx + 10, h - 42), (tx + 16, h - 30)],
               fill=ILL_FIRE)
 
-def ill_eu(d, x, y, w, h):
+def ill_eu(d, w, h):
     """5 UE — meja KTT panjang; satu kursi kosong dengan kartu nama kosong."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
     # cincin bintang (12 titik) di atas meja
-    cx, cy = x + 0.50 * w, y + 0.24 * h
+    cx, cy = 0.50 * w, 0.24 * h
     for k in range(12):
         a = math.radians(k * 30)
         px, py = cx + 26 * math.cos(a), cy + 18 * math.sin(a)
         d.ellipse([px - 2, py - 2, px + 2, py + 2], fill=ILL_OCHRE)
     # meja panjang
-    ty = y + 0.52 * h
-    d.rectangle([x + 0.06 * w, ty, x + 0.94 * w, ty + 10], fill=NAVY)
-    d.rectangle([x + 0.10 * w, ty + 10, x + 0.14 * w, y + h - 28], fill=NAVY)
-    d.rectangle([x + 0.86 * w, ty + 10, x + 0.90 * w, y + h - 28], fill=NAVY)
+    ty = 0.52 * h
+    d.rectangle([0.06 * w, ty, 0.94 * w, ty + 10], fill=NAVY)
+    d.rectangle([0.10 * w, ty + 10, 0.14 * w, h - 28], fill=NAVY)
+    d.rectangle([0.86 * w, ty + 10, 0.90 * w, h - 28], fill=NAVY)
     # tumpukan dokumen di atas meja
     for dx in (0.16, 0.34, 0.58):
-        d.rectangle([x + dx * w, ty - 12, x + (dx + 0.14) * w, ty - 1],
+        d.rectangle([dx * w, ty - 12, (dx + 0.14) * w, ty - 1],
                     fill=WHITE, outline=ILL_INK, width=1)
-        d.line([(x + dx * w + 3, ty - 8), (x + (dx + 0.14) * w - 3, ty - 8)],
+        d.line([(dx * w + 3, ty - 8), ((dx + 0.14) * w - 3, ty - 8)],
                fill=ILL_INK, width=1)
     # kursi kosong di ujung kanan + kartu nama kosong
-    d.rectangle([x + 0.76 * w, ty - 22, x + 0.90 * w, ty - 18], fill=ILL_OCHRE,
+    d.rectangle([0.76 * w, ty - 22, 0.90 * w, ty - 18], fill=ILL_OCHRE,
                 outline=ILL_INK, width=1)
-    d.line([(x + 0.77 * w, ty - 18), (x + 0.77 * w, ty - 2)], fill=ILL_INK, width=2)
-    d.line([(x + 0.89 * w, ty - 18), (x + 0.89 * w, ty - 2)], fill=ILL_INK, width=2)
+    d.line([(0.77 * w, ty - 18), (0.77 * w, ty - 2)], fill=ILL_INK, width=2)
+    d.line([(0.89 * w, ty - 18), (0.89 * w, ty - 2)], fill=ILL_INK, width=2)
 
-def ill_ecb(d, x, y, w, h):
+def ill_ecb(d, w, h):
     """6 ECB — gedung bank klasik; kunci besar bersandar di tangga."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
     # gedung bank: pedimen + 3 kolom
-    bx, by = x + 0.12 * w, y + 0.18 * h
+    bx, by = 0.12 * w, 0.18 * h
     d.polygon([(bx, by + 14), (bx + 0.34 * w, by), (bx + 0.68 * w, by + 14)],
               fill=ILL_SAGE, outline=ILL_INK, width=2)
     for cx in (0.16, 0.38, 0.60):
-        d.rectangle([x + cx * w, by + 16, x + (cx + 0.08) * w, by + 44],
+        d.rectangle([cx * w, by + 16, (cx + 0.08) * w, by + 44],
                     fill=ILL_SAGE, outline=ILL_INK, width=1)
-    d.rectangle([x + 0.08 * w, by + 46, x + 0.76 * w, by + 52], fill=ILL_SAGE,
+    d.rectangle([0.08 * w, by + 46, 0.76 * w, by + 52], fill=ILL_SAGE,
                 outline=ILL_INK, width=1)
-    d.rectangle([x + 0.04 * w, by + 54, x + 0.80 * w, by + 60], fill=ILL_SAGE,
+    d.rectangle([0.04 * w, by + 54, 0.80 * w, by + 60], fill=ILL_SAGE,
                 outline=ILL_INK, width=1)
     # kunci besar bersandar miring di tangga
-    kx, ky = x + 0.72 * w, y + 0.30 * h
+    kx, ky = 0.72 * w, 0.30 * h
     d.line([(kx, ky), (kx + 26, ky + 30)], fill=ILL_GOLD, width=5)
     d.ellipse([kx - 9, ky - 9, kx + 9, ky + 9], outline=ILL_GOLD, width=4)
     d.line([(kx + 22, ky + 24), (kx + 30, ky + 20)], fill=ILL_GOLD, width=4)
     d.line([(kx + 26, ky + 30), (kx + 34, ky + 26)], fill=ILL_GOLD, width=4)
     # panah naik di kanan atas
-    d.line([(x + 0.88 * w, y + 0.28 * h), (x + 0.88 * w, y + 0.10 * h)],
+    d.line([(0.88 * w, 0.28 * h), (0.88 * w, 0.10 * h)],
            fill=ILL_RUST, width=3)
-    d.polygon([(x + 0.88 * w - 6, y + 0.16 * h), (x + 0.88 * w, y + 0.06 * h),
-               (x + 0.88 * w + 6, y + 0.16 * h)], fill=ILL_RUST)
+    d.polygon([(0.88 * w - 6, 0.16 * h), (0.88 * w, 0.06 * h),
+               (0.88 * w + 6, 0.16 * h)], fill=ILL_RUST)
 
-def ill_kim(d, x, y, w, h):
+def ill_kim(d, w, h):
     """7 Kim — rudal di atas peluncur bergerak; simbol atom di layar."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_NAVY)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_NAVY)
     for sx, sy in ((0.10, 0.12), (0.30, 0.08), (0.55, 0.10), (0.80, 0.14)):
-        d.ellipse([x + sx * w - 1, y + sy * h - 1, x + sx * w + 1, y + sy * h + 1],
+        d.ellipse([sx * w - 1, sy * h - 1, sx * w + 1, sy * h + 1],
                   fill=ILL_CREAM)
     # tanah + peluncur bergerak (truk + rudal miring)
-    gy = y + h - 34
-    d.rectangle([x, gy, x + w - 1, gy + 3], fill=ILL_INK)
-    d.rectangle([x + 0.08 * w, gy - 12, x + 0.52 * w, gy], fill=ILL_INK)
+    gy = h - 34
+    d.rectangle([0, gy, w - 1, gy + 3], fill=ILL_INK)
+    d.rectangle([0.08 * w, gy - 12, 0.52 * w, gy], fill=ILL_INK)
     for wx in (0.16, 0.30, 0.44):
-        d.ellipse([x + wx * w - 5, gy - 2, x + wx * w + 5, gy + 6],
+        d.ellipse([wx * w - 5, gy - 2, wx * w + 5, gy + 6],
                   fill=ILL_INK, outline=ILL_CREAM, width=1)
     # rudal miring di atas peluncur: badan sebagai poligon (persegi panjang
     # yang diputar) + kerucut hidung + sirip — bukan garis tipis
-    bx0, by0 = x + 0.14 * w, gy - 12   # pangkal di peluncur
-    bx1, by1 = x + 0.44 * w, gy - 50   # ujung atas
+    bx0, by0 = 0.14 * w, gy - 12   # pangkal di peluncur
+    bx1, by1 = 0.44 * w, gy - 50   # ujung atas
     dx, dy = bx1 - bx0, by1 - by0
     ln = math.hypot(dx, dy)
     px, py = -dy / ln * 4, dx / ln * 4  # tegak lurus, setengah lebar badan
@@ -450,7 +449,7 @@ def ill_kim(d, x, y, w, h):
     d.polygon([(bx0 + px, by0 + py), (bx0 + px - 6, by0 + py + 8),
                (bx0 - px, by0 - py)], fill=ILL_CREAM, outline=ILL_INK, width=1)
     # layar dengan simbol atom di kanan
-    sx, sy = x + 0.68 * w, y + 0.30 * h
+    sx, sy = 0.68 * w, 0.30 * h
     d.rectangle([sx, sy, sx + 0.24 * w, sy + 0.34 * h], fill=ILL_BLUE,
                 outline=ILL_CREAM, width=1)
     acx, acy = sx + 0.12 * w, sy + 0.17 * h
@@ -459,42 +458,42 @@ def ill_kim(d, x, y, w, h):
         d.ellipse([acx - 12, acy - 5, acx + 12, acy + 5], outline=ILL_GOLD, width=2)
     d.ellipse([acx - 2, acy - 2, acx + 2, acy + 2], fill=ILL_GOLD)
 
-def ill_gaza(d, x, y, w, h):
+def ill_gaza(d, w, h):
     """8 Gaza — gedung bertingkat miring/runtuh sebagian; debu di dasar."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
-    d.rectangle([x, y, x + w - 1, y + 0.22 * h], fill=ILL_BLUE)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
+    d.rectangle([0, 0, w - 1, 0.22 * h], fill=ILL_BLUE)
     # gedung miring (poligon), tepi atas bergerigi (runtuh)
-    gx, gy = x + 0.22 * w, y + 0.30 * h
+    gx, gy = 0.22 * w, 0.30 * h
     d.polygon([(gx, gy + 44), (gx + 8, gy), (gx + 26, gy + 6), (gx + 40, gy - 2),
                (gx + 56, gy + 8), (gx + 62, gy + 44)],
               fill=ILL_RUST, outline=ILL_INK, width=2)
     for wx, wy in ((0.28, 0.42), (0.40, 0.38), (0.52, 0.44), (0.34, 0.56), (0.48, 0.54)):
-        d.rectangle([x + wx * w, y + wy * h, x + wx * w + 7, y + wy * h + 9],
+        d.rectangle([wx * w, wy * h, wx * w + 7, wy * h + 9],
                     fill=ILL_INK)
     # gedung kedua yang masih tegak di kanan
-    d.rectangle([x + 0.68 * w, y + 0.42 * h, x + 0.90 * w, y + h - 32],
+    d.rectangle([0.68 * w, 0.42 * h, 0.90 * w, h - 32],
                 fill=ILL_SAGE, outline=ILL_INK, width=2)
     for wy in (0.50, 0.62):
-        d.rectangle([x + 0.72 * w, y + wy * h, x + 0.76 * w, y + wy * h + 8],
+        d.rectangle([0.72 * w, wy * h, 0.76 * w, wy * h + 8],
                     fill=ILL_CREAM)
     # debu di dasar + reruntuhan
     for px, py, r in ((0.30, 0.82, 10), (0.44, 0.86, 12), (0.60, 0.84, 9)):
-        d.ellipse([x + px * w - r, y + py * h - r * 0.6, x + px * w + r, y + py * h + r * 0.6],
+        d.ellipse([px * w - r, py * h - r * 0.6, px * w + r, py * h + r * 0.6],
                   fill=ILL_SMOKE)
-    d.polygon([(x + 0.14 * w, y + h - 28), (x + 0.22 * w, y + h - 40),
-               (x + 0.30 * w, y + h - 28)], fill=ILL_INK)
+    d.polygon([(0.14 * w, h - 28), (0.22 * w, h - 40),
+               (0.30 * w, h - 28)], fill=ILL_INK)
 
-def ill_cairo(d, x, y, w, h):
+def ill_cairo(d, w, h):
     """10 Kairo — truk tangki terguling di jalan layang; api di bawahnya."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
     # jalan layang: slab + pilar
-    ry = y + 0.52 * h
-    d.rectangle([x, ry, x + w - 1, ry + 8], fill=ILL_NAVY)
+    ry = 0.52 * h
+    d.rectangle([0, ry, w - 1, ry + 8], fill=ILL_NAVY)
     for px in (0.14, 0.50, 0.86):
-        d.rectangle([x + px * w - 3, ry + 8, x + px * w + 3, y + h - 26], fill=ILL_NAVY)
+        d.rectangle([px * w - 3, ry + 8, px * w + 3, h - 26], fill=ILL_NAVY)
     # truk tangki terguling: silinder MENEMPEL di jalan (bukan melayang) +
     # kabin miring di ujung + api besar di bawahnya + tumpahan di jalan
-    tx, ty = x + 0.38 * w, ry - 8
+    tx, ty = 0.38 * w, ry - 8
     d.ellipse([tx - 26, ty - 10, tx + 26, ty + 10], fill=ILL_RUST, outline=ILL_INK, width=2)
     d.ellipse([tx - 26, ty - 10, tx + 26, ty - 2], fill=ILL_FIRE)
     d.line([(tx - 26, ty), (tx + 26, ty)], fill=ILL_INK, width=1)
@@ -506,23 +505,23 @@ def ill_cairo(d, x, y, w, h):
     d.polygon([(tx - 5, ry), (tx, ry - 7), (tx + 5, ry)], fill=ILL_GOLD)
     # mobil berhenti di belakang
     for cx in (0.10, 0.80):
-        d.rectangle([x + cx * w, ry - 10, x + (cx + 0.12) * w, ry - 2],
+        d.rectangle([cx * w, ry - 10, (cx + 0.12) * w, ry - 2],
                     fill=ILL_INK)
     # debu kecil (bukan asap)
-    d.ellipse([x + 0.62 * w, ry - 16, x + 0.70 * w, ry - 8], fill=ILL_SMOKE)
+    d.ellipse([0.62 * w, ry - 16, 0.70 * w, ry - 8], fill=ILL_SMOKE)
 
-def ill_bangkok(d, x, y, w, h):
+def ill_bangkok(d, w, h):
     """11 Bangkok — menara kilang meledak; bola api; puing beterbangan."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
-    d.rectangle([x, y + h - 30, x + w - 1, y + h - 26], fill=ILL_INK)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
+    d.rectangle([0, h - 30, w - 1, h - 26], fill=ILL_INK)
     # menara kilang
-    tx = x + 0.36 * w
-    d.rectangle([tx, y + 0.34 * h, tx + 0.18 * w, y + h - 30], fill=ILL_RUST,
+    tx = 0.36 * w
+    d.rectangle([tx, 0.34 * h, tx + 0.18 * w, h - 30], fill=ILL_RUST,
                 outline=ILL_INK, width=2)
-    d.line([(tx, y + 0.50 * h), (tx + 0.18 * w, y + 0.34 * h)], fill=ILL_INK, width=1)
-    d.line([(tx, y + 0.34 * h), (tx + 0.18 * w, y + 0.50 * h)], fill=ILL_INK, width=1)
+    d.line([(tx, 0.50 * h), (tx + 0.18 * w, 0.34 * h)], fill=ILL_INK, width=1)
+    d.line([(tx, 0.34 * h), (tx + 0.18 * w, 0.50 * h)], fill=ILL_INK, width=1)
     # bola api di puncak
-    fx, fy = tx + 0.09 * w, y + 0.26 * h
+    fx, fy = tx + 0.09 * w, 0.26 * h
     d.ellipse([fx - 18, fy - 15, fx + 18, fy + 15], fill=ILL_FIRE)
     d.ellipse([fx - 9, fy - 7, fx + 9, fy + 7], fill=ILL_GOLD)
     for ang in range(0, 360, 45):
@@ -531,24 +530,24 @@ def ill_bangkok(d, x, y, w, h):
         d.polygon([(fx, fy), (px - 2, py - 2), (px + 2, py + 2)], fill=ILL_GOLD)
     # puing
     for px, py in ((0.62, 0.30), (0.70, 0.55), (0.16, 0.42)):
-        d.rectangle([x + px * w - 2, y + py * h - 2, x + px * w + 2, y + py * h + 2],
+        d.rectangle([px * w - 2, py * h - 2, px * w + 2, py * h + 2],
                     fill=ILL_INK)
     # lampu peringatan
-    d.ellipse([x + 0.84 * w - 3, y + 0.16 * h - 3, x + 0.84 * w + 3, y + 0.16 * h + 3],
+    d.ellipse([0.84 * w - 3, 0.16 * h - 3, 0.84 * w + 3, 0.16 * h + 3],
               fill=ILL_OCHRE)
 
-def ill_ibiza(d, x, y, w, h):
+def ill_ibiza(d, w, h):
     """12 Ibiza — lambung tanker terbalik di ombak; tumpahan minyak mengkilap."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_SEA)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_SEA)
     # ombak: busur putih
     for wy in (0.30, 0.55, 0.78):
-        d.arc([x + 0.05 * w, y + wy * h - 8, x + 0.45 * w, y + wy * h + 8],
+        d.arc([0.05 * w, wy * h - 8, 0.45 * w, wy * h + 8],
               start=180, end=360, fill=WHITE, width=2)
-        d.arc([x + 0.55 * w, y + wy * h - 8, x + 0.95 * w, y + wy * h + 8],
+        d.arc([0.55 * w, wy * h - 8, 0.95 * w, wy * h + 8],
               start=180, end=360, fill=WHITE, width=2)
     # lambung terbalik: setengah elips gelap + garis lunas rust di tepi atas
     # + haluan terangkat di kiri + tiang miring yang mencuat dari air
-    hx, hy = x + 0.42 * w, y + 0.52 * h
+    hx, hy = 0.42 * w, 0.52 * h
     d.pieslice([hx - 40, hy - 22, hx + 40, hy + 22], start=180, end=360,
                fill=ILL_INK)
     d.rectangle([hx - 40, hy - 2, hx + 40, hy + 2], fill=ILL_INK)
@@ -559,15 +558,15 @@ def ill_ibiza(d, x, y, w, h):
     d.polygon([(hx - 26, hy - 34), (hx - 14, hy - 30), (hx - 24, hy - 26)],
               fill=ILL_RUST)
     # tumpahan minyak: elips gelap mengkilap dengan tepi ochre
-    ox, oy = x + 0.68 * w, y + 0.74 * h
+    ox, oy = 0.68 * w, 0.74 * h
     d.ellipse([ox - 26, oy - 6, ox + 26, oy + 6], fill=ILL_INK, outline=ILL_OCHRE, width=1)
     d.ellipse([ox - 12, oy - 3, ox + 2, oy + 1], fill=ILL_BLUE)
 
-def ill_ebola(d, x, y, w, h):
+def ill_ebola(d, w, h):
     """13 Ebola — mikroskop membidik virus berduri; grafik kasus menanjak."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
     # grafik menanjak di belakang kanan
-    gx, gy = x + 0.58 * w, y + 0.22 * h
+    gx, gy = 0.58 * w, 0.22 * h
     d.line([(gx, gy + 30), (gx + 0.34 * w, gy + 30)], fill=ILL_INK, width=1)
     d.line([(gx, gy + 30), (gx, gy)], fill=ILL_INK, width=1)
     pts = [(gx + 2, gy + 26), (gx + 12, gy + 22), (gx + 22, gy + 14), (gx + 32, gy + 4)]
@@ -575,24 +574,24 @@ def ill_ebola(d, x, y, w, h):
     for px, py in pts:
         d.ellipse([px - 2, py - 2, px + 2, py + 2], fill=ILL_RUST)
     # virus berduri besar di kiri
-    vx, vy = x + 0.30 * w, y + 0.46 * h
+    vx, vy = 0.30 * w, 0.46 * h
     for ang in range(0, 360, 30):
         a = math.radians(ang)
         d.line([(vx + 12 * math.cos(a), vy + 10 * math.sin(a)),
                 (vx + 19 * math.cos(a), vy + 16 * math.sin(a))], fill=ILL_RUST, width=2)
     d.ellipse([vx - 13, vy - 11, vx + 13, vy + 11], fill=ILL_RUST, outline=ILL_INK, width=1)
     # mikroskop: tabung + lengan + lensa
-    mx, my = x + 0.60 * w, y + 0.44 * h
+    mx, my = 0.60 * w, 0.44 * h
     d.rectangle([mx, my - 16, mx + 8, my + 14], fill=ILL_SAGE, outline=ILL_INK, width=1)
     d.rectangle([mx - 16, my + 10, mx + 24, my + 16], fill=ILL_SAGE, outline=ILL_INK, width=1)
     d.ellipse([mx - 2, my + 16, mx + 10, my + 24], outline=ILL_INK, width=2)
     d.line([(mx + 4, my - 16), (mx + 4, my - 24)], fill=ILL_INK, width=2)
 
-def ill_guinea(d, x, y, w, h):
+def ill_guinea(d, w, h):
     """15 Guinea-Bissau — kotak suara + kalender 2028 + panah ke kotak 'nanti'."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_CREAM)
+    d.rectangle([0, 0, w - 1, h - 1], fill=ILL_CREAM)
     # kotak suara navy BESAR dengan celah + surat suara masuk separuh
-    bx, by = x + 0.10 * w, y + 0.40 * h
+    bx, by = 0.10 * w, 0.40 * h
     d.rectangle([bx, by, bx + 0.38 * w, by + 0.36 * h], fill=NAVY, outline=ILL_INK, width=2)
     d.rectangle([bx + 0.11 * w, by - 4, bx + 0.27 * w, by + 2], fill=ILL_INK)
     # surat suara masuk separuh
@@ -600,7 +599,7 @@ def ill_guinea(d, x, y, w, h):
                (bx + 0.25 * w, by - 2), (bx + 0.13 * w, by - 2)],
               fill=WHITE, outline=ILL_INK, width=1)
     # kalender miring di atas kotak: grid 3x3 + SATU sel dilingkari merah
-    cx, cy = x + 0.46 * w, y + 0.14 * h
+    cx, cy = 0.46 * w, 0.14 * h
     d.polygon([(cx, cy), (cx + 0.32 * w, cy - 8), (cx + 0.32 * w, cy + 0.32 * h),
                (cx, cy + 0.32 * h + 8)], fill=WHITE, outline=ILL_INK, width=2)
     for k in range(1, 3):
@@ -611,11 +610,11 @@ def ill_guinea(d, x, y, w, h):
     ccx, ccy = cx + 0.21 * w, cy + 0.17 * h
     d.ellipse([ccx - 8, ccy - 7, ccx + 8, ccy + 7], outline=ILL_RUST, width=2)
     # panah rust TEBAL melengkung ke kotak kosong 'nanti'
-    d.arc([x + 0.54 * w, y + 0.44 * h, x + 0.94 * w, y + 0.82 * h],
+    d.arc([0.54 * w, 0.44 * h, 0.94 * w, 0.82 * h],
           start=270, end=20, fill=ILL_RUST, width=4)
-    d.polygon([(x + 0.90 * w, y + 0.52 * h), (x + 0.97 * w, y + 0.59 * h),
-               (x + 0.86 * w, y + 0.61 * h)], fill=ILL_RUST)
-    d.rectangle([x + 0.78 * w, y + 0.62 * h, x + 0.94 * w, y + 0.78 * h],
+    d.polygon([(0.90 * w, 0.52 * h), (0.97 * w, 0.59 * h),
+               (0.86 * w, 0.61 * h)], fill=ILL_RUST)
+    d.rectangle([0.78 * w, 0.62 * h, 0.94 * w, 0.78 * h],
                 outline=ILL_RUST, width=2)
 
 ILLUSTRATIONS = {1: ill_kuwait, 2: ill_storm, 3: ill_kyiv, 4: ill_jazan,
@@ -768,7 +767,7 @@ def draw_story_image(img, d, x, y, w, h, num, hook, hook_size):
     """Kotak gambar: ilustrasi (lapis sendiri, clip ke kotak) + pita hook."""
     layer = Image.new("RGB", (int(w), int(h)), PAPER)
     dl = ImageDraw.Draw(layer)
-    ILLUSTRATIONS[num](dl, 0, 0, int(w), int(h))
+    ILLUSTRATIONS[num](dl, int(w), int(h))
     img.paste(layer, (int(x), int(y)))
     d.rectangle([x, y, x + w - 1, y + h - 1], outline=LINE, width=1)
     hh = hook_size + 10
