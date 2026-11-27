@@ -272,19 +272,23 @@ def ill_kuwait(d, x, y, w, h):
                     fill=ILL_GOLD)
 
 def ill_storm(d, x, y, w, h):
-    """2 Badai AS — skyline di bawah awan kelabu; balon parade TERGELETAK di tanah."""
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=ILL_SKY)
-    # awan badai: gumpalan abu gelap di atas
+    """2 Badai AS — SIANG hari yang kelabu-terang (bukan malam): langit kertas
+    pucat, awan putih, skyline abu-biru sedang; balon parade TERGELETAK di tanah.
+    Sengaja dibedakan dari dua hero malam (Kuwait api-oranye, Kyiv biru-malam)
+    supaya ketiga pita atas tidak terbaca identik di ukuran tampil juri."""
+    d.rectangle([x, y, x + w - 1, y + h - 1], fill=(238, 234, 224))
+    # awan badai: gumpalan putih berbingkai abu-biru di atas
     for cx, cy, r in ((0.18, 0.16, 26), (0.30, 0.10, 32), (0.55, 0.14, 28),
                       (0.72, 0.09, 30), (0.88, 0.16, 22)):
         d.ellipse([x + cx * w - r, y + cy * h - r * 0.6, x + cx * w + r, y + cy * h + r * 0.6],
-                  fill=ILL_BLUE)
-    # skyline gelap di sepertiga bawah (di atas pita hook)
+                  fill=WHITE, outline=ILL_BLUE, width=1)
+    # skyline abu-biru SEDANG (bukan navy gelap) di sepertiga bawah
+    SKYLINE = (96, 108, 128)
     gy = y + h - 44
     for bx, bw, bh in ((0.00, 0.14, 22), (0.14, 0.10, 30), (0.24, 0.12, 18),
                        (0.60, 0.12, 26), (0.72, 0.13, 20), (0.85, 0.15, 28)):
         d.rectangle([x + bx * w, gy + (30 - bh), x + (bx + bw) * w - 1, gy + 30],
-                    fill=ILL_NAVY)
+                    fill=SKYLINE)
     for wx, wy in ((0.16, 0.30), (0.26, 0.22), (0.63, 0.26)):
         d.rectangle([x + wx * w, gy + wy * 30, x + wx * w + 3, gy + wy * 30 + 4],
                     fill=ILL_OCHRE)
